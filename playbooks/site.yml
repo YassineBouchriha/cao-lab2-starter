@@ -20,21 +20,77 @@
   become: true
 
   tasks:
-    - name: Install nginx
+    # Part D: install condition on the OS family
+    - name: Install nginx on Debian-family hosts
       ansible.builtin.apt:
         name: nginx
         state: present
         update_cache: true
         cache_valid_time: 3600
+      when: ansible_facts['os_family'] == 'Debian'
 
-    - name: Write the home page
-      ansible.builtin.copy:
-        dest: /var/www/html/index.html
-        content: "<h1>Hello from {{ inventory_hostname }}</h1>\n"
+    # Part D: create every user in app_users using a loop
+    - name: Create application users
+      ansible.builtin.user:
+        name: "{{ item.name }}"
+        shell: "{{ item.shell | default('/bin/bash') }}"
+        create_home: true
+        state: present
+      loop: "{{ app_users }}"
+
+    # Part C: template for /etc/nginx/sites-available/default notifying handler
+    - name: Deploy nginx site configuration
+      ansible.builtin.template:
+        src: nginx-site.conf.j2
+        dest: /etc/nginx/sites-available/default
         mode: "0644"
+      notify: Reload nginx
+
+    # Part C: replace copy task with ansible.builtin.template for index.html.j2
+    - name: Render the home page
+      ansible.builtin.template:
+        src: index.html.j2
+        dest: /var/www/html/index.html
+        mode: "0644"
+
+# Part D: maintenance page at {{ doc_root }}/maintenance.html
+    - name: Publish maintenance page when maintenance_mode is true
+      ansible.builtin.copy:
+        dest: "{{ doc_root }}/maintenance.html"
+        content: "<h1>Maintenance in progress on {{ inventory_hostname }}</h1>\n"
+        mode: "0644"
+      when: maintenance_mode | bool
+
+    - name: Remove maintenance page when maintenance_mode is false
+      ansible.builtin.file:
+        path: "{{ doc_root }}/maintenance.html"
+        state: absent
+      when: not (maintenance_mode | bool)
+
+    # Part E: write /etc/shop/app.env from the vault secret with mode 0600
+    - name: Ensure /etc/shop directory exists
+      ansible.builtin.file:
+        path: /etc/shop
+        state: directory
+        mode: "0700"
+
+    - name: Write application environment secret file
+      ansible.builtin.copy:
+        dest: /etc/shop/app.env
+        content: "DB_PASSWORD={{ db_password }}\n"
+        owner: root
+        group: root
+        mode: "0600"
+      no_log: true
 
     - name: Start and enable nginx
       ansible.builtin.service:
         name: nginx
         state: started
         enabled: true
+
+  handlers:
+    - name: Reload nginx
+      ansible.builtin.service:
+        name: nginx
+        state: reloaded

@@ -1,0 +1,4 @@
+# inventory/host_vars/web2.yml
+---
+server_label: "Web Node 2"
+node_role: "secondary"

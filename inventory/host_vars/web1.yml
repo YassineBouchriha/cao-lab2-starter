@@ -1,0 +1,4 @@
+# inventory/host_vars/web1.yml
+---
+server_label: "Web Node 1"
+node_role: "primary"

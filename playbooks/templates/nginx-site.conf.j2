@@ -2,9 +2,9 @@
    TODO: replace the hard-coded port 80 with the variable http_port. #}
 # {{ ansible_managed }}
 server {
-    listen 80 default_server;
+    listen {{ http_port }} default_server;
     server_name _;
-    root /var/www/html;
+    root {{ doc_root | default('/var/www/html') }};
     index index.html;
     server_tokens off;
 

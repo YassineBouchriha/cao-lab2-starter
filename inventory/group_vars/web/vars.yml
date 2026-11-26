@@ -17,3 +17,18 @@
 # Part E adds one more line here:  db_password: "{{ vault_db_password }}"
 #
 # Write your variables below this line.
+http_port: 80
+doc_root: /var/www/html
+maintenance_mode: false
+site_title: "SESAME Shop"
+site_color: "#023E9A"
+shop_features:
+  - "Automated provisioning with Ansible"
+  - "Idempotent configuration management"
+  - "Encrypted secrets with Ansible Vault"
+app_users:
+  - name: app_admin
+    shell: /bin/bash
+  - name: app_worker
+    shell: /bin/bash
+db_password: "{{ vault_db_password }}"
